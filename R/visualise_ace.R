@@ -14,17 +14,17 @@ ace_byspp <- function(year, primary_path, tolerance = 0.01) {
       dplyr::mutate(
         grouping = dplyr::case_when(
           ocean_code %in% c("NP", "SP") ~ "NP+SP",
+          ocean_code %in% c("WP", "OV") ~ "WP+OV",
           ocean_code %in% c("NX", "SX") ~ "NX+SX",
           .default = ocean_code
         )
       ) |>
       dplyr::mutate(
         grouping_order = case_when(
-          grouping == "WP" ~ 1,
-          grouping == "NP+SP" ~ 2,
-          grouping == "WX" ~ 3,
-          grouping == "NX+SX" ~ 4,
-          grouping == "OV" ~ 5
+          grouping == "WX" ~ 1,
+          grouping == "NX+SX" ~ 2,
+          grouping == "WP+OV" ~ 3,
+          grouping == "NP+SP" ~ 4
         )
       ) |>
       tidyr::pivot_longer(c(retain_mt, discard_mt)) |>
@@ -60,20 +60,22 @@ ace_byspp <- function(year, primary_path, tolerance = 0.01) {
         group = stack_order
       ) +
       ggplot2::geom_col(position = ggplot2::position_stack(reverse = TRUE)) +
+      # is WX = NX+SX?
       ggplot2::geom_rect(
-        aes(xmin = 0, xmax = pmax(`NX+SX`, WX), ymin = 2 - 0.5, ymax = 3 + 0.5),
+        aes(xmin = 0, xmax = pmax(`NX+SX`, WX), ymin = 1 - 0.5, ymax = 2 + 0.5),
         col = "red",
         linewidth = 2,
         fill = "transparent",
         data = filter(ace_bygrouping_wide, abs(WX - `NX+SX`) > WX * tolerance),
         inherit.aes = FALSE
       ) +
+      # is WX = WP + OV?
       ggplot2::geom_rect(
-        aes(xmin = 0, xmax = pmax(`NP+SP`, WP), ymin = 4 - 0.5, ymax = 5 + 0.5),
+        aes(xmin = 0, xmax = pmax(`WP+OV`, WX), ymin = 1 - 0.5, ymax = 3 + 0.5),
         col = "red",
         linewidth = 2,
         fill = "transparent",
-        data = filter(ace_bygrouping_wide, abs(WP - `NP+SP`) > WP * tolerance),
+        data = filter(ace_bygrouping_wide, abs(WX - `WP+OV`) > WX * tolerance),
         inherit.aes = FALSE
       ) +
       ggplot2::facet_wrap(~sp_code, scales = "free_x", ncol = 4) +

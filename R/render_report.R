@@ -44,9 +44,23 @@ render_validation_report <- function(
   if (include_plots) {
     # this saves the ace plots (for all gears) to the temp working dir
     # runs all ace plots.
+    patchwork::wrap_plots(
+      fishextract::plot_statistical_region("wx", shading = TRUE),
+      fishextract::plot_statistical_region("nx", shading = TRUE),
+      fishextract::plot_statistical_region("sx", shading = TRUE),
+      fishextract::plot_statistical_region("wp", shading = TRUE),
+      fishextract::plot_statistical_region("np", shading = TRUE),
+      fishextract::plot_statistical_region("sp", shading = TRUE),
+      fishextract::plot_statistical_region("ov", shading = TRUE)
+    ) |>
+      ggsave(
+        filename = file.path(work_dir, "ace_0oceancodes.png"),
+        height = 10,
+        width = 15
+      )
     ace_byspp(year = year, primary_path = work_dir)
     # run all aggregate plots
-    plot_agg(year = year, primary_path = work_dir)
+    map_agg(year = year, primary_path = work_dir)
     # run all logbook plots
   }
 

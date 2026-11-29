@@ -302,6 +302,7 @@ lookup_gears <- function(x) {
     "T" ~ "Troll", 
   "tr" ~ "Troll", 
   "G" ~ "Gillnet", 
+  "0oceancodes" ~ "Ocean codes",
   .default = x)
 }
 
@@ -312,6 +313,7 @@ tabset_pngs <- function(pattern, prefix) {
     str_remove(str_c("^", prefix)) |>
     str_remove("\\.png$") |>
     lookup_gears()
+
   paths <- files |> fs::path_rel() |> URLencode()
 
   str_c("### ", titles, "\n\n![](", paths, "){width=100%}\n\n", collapse = "") |>
