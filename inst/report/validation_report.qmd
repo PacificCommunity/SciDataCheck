@@ -334,7 +334,7 @@ tabset_pngs("^ace_.*\\.png$", "ace_")
 ### Effort
 
 ```{r}
-#| label: tabs-agg
+#| label: tabs-agg-effort
 #| results: asis
 tabset_pngs("^agg_effort_.*\\.png$", "agg_effort_")
 ```
@@ -342,7 +342,7 @@ tabset_pngs("^agg_effort_.*\\.png$", "agg_effort_")
 ### Catch
 
 ```{r}
-#| label: tabs-agg
+#| label: tabs-agg-catch
 #| results: asis
 tabset_pngs("^agg_catch_.*\\.png$", "agg_catch_")
 ```
