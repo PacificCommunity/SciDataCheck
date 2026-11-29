@@ -331,6 +331,16 @@ tabset_pngs("^ace_.*\\.png$", "ace_")
 
 ## Aggregate data
 
+### Effort
+
+```{r}
+#| label: tabs-agg
+#| results: asis
+tabset_pngs("^agg_effort_.*\\.png$", "agg_effort_")
+```
+
+### Catch
+
 ```{r}
 #| label: tabs-agg
 #| results: asis
