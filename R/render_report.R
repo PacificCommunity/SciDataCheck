@@ -50,6 +50,7 @@ render_validation_report <- function(
     # run all aggregate plots
     map_agg_byfleet(year = year, primary_path = work_dir)
     # run all logbook plots
+    map_log_byfleet(year = year, primary_path = work_dir)
   }
 
   quarto::quarto_render(
