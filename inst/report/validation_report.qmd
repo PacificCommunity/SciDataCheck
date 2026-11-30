@@ -299,24 +299,52 @@ lookup_gears <- function(x) {
   "ot" ~ "Other", 
   "S" ~ "Purse seine", 
   "ps" ~ "Purse seine", 
-    "T" ~ "Troll", 
+  "T" ~ "Troll", 
   "tr" ~ "Troll", 
   "G" ~ "Gillnet", 
   "0oceancodes" ~ "Ocean codes",
   .default = x)
 }
 
+# tabset_pngs <- function(pattern, prefix) {
+#   files <- list.files(params$work_path, pattern = pattern, full.names = TRUE)
+#   titles <- files |>
+#     basename() |>
+#     str_remove(str_c("^", prefix)) |>
+#     str_remove("\\.png$") |>
+#     lookup_gears()
+
+#   paths <- files |> fs::path_rel() |> URLencode()
+
+#   str_c("### ", titles, "\n\n![](", paths, "){width=100%}\n\n", collapse = "") |>
+#     (\(tabs) cat("::: {.panel-tabset}\n\n", tabs, ":::\n", sep = ""))()
+# }
 tabset_pngs <- function(pattern, prefix) {
-  files <- list.files(params$work_path, pattern = pattern, full.names = TRUE)
-  titles <- files |>
-    basename() |>
-    str_remove(str_c("^", prefix)) |>
-    str_remove("\\.png$") |>
-    lookup_gears()
-
-  paths <- files |> fs::path_rel() |> URLencode()
-
-  str_c("### ", titles, "\n\n![](", paths, "){width=100%}\n\n", collapse = "") |>
+  tibble::tibble(file = list.files(params$work_path, pattern = pattern, full.names = TRUE)) |>
+    dplyr::mutate(
+      stem = basename(file) |> str_remove(str_c("^", prefix)) |> str_remove("\\.png$"),
+      path = file |> fs::path_rel() |> URLencode()
+    ) |>
+    tidyr::separate_wider_delim(
+      stem, "__",
+      names = c("gear", "fleet"),
+      too_few = "align_start"
+    ) |>
+    dplyr::summarise(
+      block = if (all(is.na(fleet))) {
+        str_c("![](", path, "){width=100%}\n\n", collapse = "")
+      } else {
+        str_c(
+          "::: {.panel-tabset}\n\n",
+          str_c("#### ", fleet, "\n\n![](", path, "){width=100%}\n\n", collapse = ""),
+          ":::\n\n"
+        )
+      },
+      .by = gear
+    ) |>
+    dplyr::mutate(block = str_c("### ", lookup_gears(gear), "\n\n", block)) |>
+    dplyr::pull(block) |>
+    str_flatten() |>
     (\(tabs) cat("::: {.panel-tabset}\n\n", tabs, ":::\n", sep = ""))()
 }
 ```
