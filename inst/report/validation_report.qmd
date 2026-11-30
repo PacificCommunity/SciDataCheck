@@ -336,7 +336,7 @@ tabset_pngs <- function(pattern, prefix) {
       } else {
         str_c(
           "::: {.panel-tabset}\n\n",
-          str_c("#### ", fleet, "\n\n![](", path, "){width=100%}\n\n", collapse = ""),
+          str_c("#### Fleet: ", fleet, "\n\n![](", path, "){width=100%}\n\n", collapse = ""),
           ":::\n\n"
         )
       },

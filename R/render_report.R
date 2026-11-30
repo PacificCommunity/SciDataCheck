@@ -48,7 +48,7 @@ render_validation_report <- function(
     # runs all ace plots.
     ace_byspp_byfleet(year = year, primary_path = work_dir)
     # run all aggregate plots
-    map_agg(year = year, primary_path = work_dir)
+    map_agg_byfleet(year = year, primary_path = work_dir)
     # run all logbook plots
   }
 

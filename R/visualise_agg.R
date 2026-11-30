@@ -55,55 +55,59 @@
 #   purrr::walk(agg_gears, \(g) agg_plot1_single(gear = g))
 # }
 
-map_agg <- function(year, primary_path) {
-  agg_gears <-
-    fs::dir_ls(
-      path = glue::glue("{year}/submissions/"),
-      regexp = "agg_effort"
-    ) |>
-    list.files(full.names = TRUE) |>
-    stringr::str_extract("(?<=agg_effort_)[a-zA-Z]{2}")
+read_agg_files <- function(year, gear) {
+  agg_effort <- read_dataset(
+    year = year,
+    type = glue::glue("agg_effort_{gear}")
+  )
 
-  agg_map_single <- function(
-    gear = gear,
-    save = TRUE
-  ) {
-    agg_effort <- read_dataset(
-      year = year,
-      type = glue::glue("agg_effort_{gear}")
+  agg_catch <- read_dataset(
+    year = year,
+    type = glue::glue("agg_catch_{gear}")
+  )
+
+  agg_effort |>
+    left_join(agg_catch)
+}
+
+
+map_agg_byfleet <- function(year, primary_path) {
+  effort_cols <- c("days", "sets", "hhooks")
+
+  # CSV column names differ from the fishextract column names
+  lookup <- c(
+    FLAG_CODE = "flag_code",
+    FLEET_CODE = "fleet_code",
+    SP_CODE = "sp_code",
+    latd = "latitude",
+    lond = "longitude",
+    sum_catch_mt = "sp_mt",
+    days = "days_n",
+    sets = "sets_n"
+  )
+
+  save_plot <- \(p, type, gear, fleet) {
+    ggplot2::ggsave(
+      filename = file.path(
+        primary_path,
+        glue::glue("agg_{type}_{gear}__{fleet}.png")
+      ),
+      plot = p,
+      height = 10,
+      width = 12
     )
+  }
 
-    agg_catch <- read_dataset(
-      year = year,
-      type = glue::glue("agg_catch_{gear}")
-    )
-
-    effort_cols <- c("days", "sets", "hhooks")
-
-    # this is because the column names from the imported CSV files
-    # is different from the fishextract column names.
-    lookup <- c(
-      FLAG_CODE = "flag_code",
-      FLEET_CODE = "fleet_code",
-      SP_CODE = "sp_code",
-      latd = "latitude",
-      lond = "longitude",
-      sum_catch_mt = "sp_mt",
-      days = "days_n",
-      sets = "sets_n"
-    )
-
-    agg_clean <-
-      agg_effort |>
-      left_join(agg_catch) |>
-      mutate(
+  clean_gear <- \(gear) {
+    read_agg_files(year, gear) |>
+      dplyr::mutate(
         GEAR_CODE = gear,
         hhooks = if ("hundred_hooks_n" %in% names(pick(everything()))) {
           hundred_hooks_n * 100
         }
       ) |>
-      rename(any_of(lookup)) |>
-      select(
+      dplyr::rename(dplyr::any_of(lookup)) |>
+      dplyr::select(
         FLAG_CODE,
         FLEET_CODE,
         SP_CODE,
@@ -113,37 +117,45 @@ map_agg <- function(year, primary_path) {
         latd,
         lond,
         sum_catch_mt,
-        any_of(effort_cols)
+        dplyr::any_of(effort_cols)
       )
-
-    selected_effort_column <- c()
-
-    p_effort <-
-      agg_clean |>
-      fishextract::plot_aggregate(var = 'days')
-
-    if (save) {
-      ggplot2::ggsave(
-        filename = file.path(primary_path, glue::glue("agg_effort_{gear}.png")),
-        plot = p_effort,
-        height = 10,
-        width = 12
-      )
-    }
-
-    p_catch <-
-      agg_clean |>
-      fishextract::plot_aggregate()
-
-    if (save) {
-      ggplot2::ggsave(
-        filename = file.path(primary_path, glue::glue("agg_catch_{gear}.png")),
-        plot = p_catch,
-        height = 10,
-        width = 12
-      )
-    }
   }
 
-  purrr::walk(agg_gears, \(g) agg_map_single(gear = g))
+  gears <- fs::dir_ls(
+    glue::glue("{year}/submissions/"),
+    regexp = "agg_(catch|effort)_[^/]+/[^/]+\\.csv$",
+    recurse = TRUE,
+    type = "file"
+  ) |>
+    (\(f) {
+      tibble::tibble(
+        path = f,
+        type = stringr::str_extract(f, "agg_(catch|effort)_", group = 1),
+        gear = stringr::str_extract(
+          f,
+          "agg_(?:catch|effort)_([^/]+)/",
+          group = 1
+        )
+      )
+    })() |>
+    dplyr::filter(!startsWith(fs::path_file(path), "~$")) |>
+    dplyr::filter(dplyr::n_distinct(type) == 2, .by = gear) |>
+    dplyr::pull(gear) |>
+    unique()
+
+  purrr::walk(gears, \(gear) {
+    clean_gear(gear) |>
+      dplyr::group_nest(
+        fleet = tidyr::replace_na(as.character(FLEET_CODE), "NA")
+      ) |>
+      purrr::pwalk(\(fleet, data) {
+        save_plot(
+          fishextract::plot_aggregate(data, var = "days"),
+          "effort",
+          gear,
+          fleet
+        )
+        save_plot(fishextract::plot_aggregate(data), "catch", gear, fleet)
+      })
+  })
 }

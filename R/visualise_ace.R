@@ -62,8 +62,13 @@ ace_byspp <- function(year, primary_path, tolerance = 0.01) {
       ggplot2::geom_col(position = ggplot2::position_stack(reverse = TRUE)) +
       # is WX = NX+SX?
       ggplot2::geom_rect(
-        aes(xmin = 0, xmax = pmax(`NX+SX`, WX), ymin = 1 - 0.5, ymax = 2 + 0.5),
-        col = "red",
+        aes(
+          xmin = 0,
+          xmax = pmax(`NX+SX`, WX),
+          ymin = 3 - 0.5,
+          ymax = 4 + 0.5
+        ),
+        col = "blue",
         linewidth = 2,
         fill = "transparent",
         data = filter(ace_bygrouping_wide, abs(WX - `NX+SX`) > WX * tolerance),
@@ -71,8 +76,8 @@ ace_byspp <- function(year, primary_path, tolerance = 0.01) {
       ) +
       # is WX = WP + OV?
       ggplot2::geom_rect(
-        aes(xmin = 0, xmax = pmax(`WP+OV`, WX), ymin = 1 - 0.5, ymax = 3 + 0.5),
-        col = "red",
+        aes(xmin = 0, xmax = pmax(`WP+OV`, WX), ymin = 2 - 0.5, ymax = 4 + 0.5),
+        col = "yellow",
         linewidth = 2,
         fill = "transparent",
         data = filter(ace_bygrouping_wide, abs(WX - `WP+OV`) > WX * tolerance),
@@ -108,21 +113,29 @@ ace_byspp <- function(year, primary_path, tolerance = 0.01) {
 }
 
 
-ace_byspp_byfleet <- function(year, primary_path, tolerance = 0.01) {
+ace_byspp_byfleet <- function(
+  year,
+  primary_path,
+  tolerance_percent = 0.01,
+  tolerance_mt = 1
+) {
   # WX = NX + SX
   # WX = WP + OV
   # NP + SP >= WX
   group_levels <- c("WX", "NX+SX", "WP+OV", "NP+SP")
 
-  flag_rect <- function(data, other, ymax) {
+  flag_rect <- function(data, other, ymin) {
     ggplot2::geom_rect(
       ggplot2::aes(
         xmin = 0,
         xmax = pmax(.data[[other]], WX),
-        ymin = 0.5,
-        ymax = ymax + 0.5
+        ymax = 4.5,
+        ymin = ymin - 0.5
       ),
-      data = dplyr::filter(data, abs(WX - .data[[other]]) > WX * tolerance),
+      data = dplyr::filter(
+        data,
+        abs(WX - .data[[other]]) > ((WX * tolerance_percent) + tolerance_mt)
+      ),
       colour = "red",
       linewidth = 2,
       fill = "transparent",
@@ -159,8 +172,8 @@ ace_byspp_byfleet <- function(year, primary_path, tolerance = 0.01) {
         group = stack_order
       )) +
       ggplot2::geom_col(position = ggplot2::position_stack(reverse = TRUE)) +
-      flag_rect(ace_wide, "NX+SX", 2) + # is WX = NX+SX?
-      flag_rect(ace_wide, "WP+OV", 3) + # is WX = WP+OV?
+      flag_rect(ace_wide, "NX+SX", 3) + # is WX = NX+SX?
+      flag_rect(ace_wide, "WP+OV", 2) + # is WX = WP+OV?
       ggplot2::facet_wrap(~sp_code, scales = "free_x", ncol = 4) +
       ggplot2::scale_alpha_manual(values = c(retain_mt = 1, discard_mt = 0.3)) +
       ggplot2::scale_x_continuous(
