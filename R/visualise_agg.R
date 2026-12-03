@@ -150,12 +150,24 @@ map_agg_byfleet <- function(year, primary_path) {
       ) |>
       purrr::pwalk(\(fleet, data) {
         save_plot(
-          fishextract::plot_aggregate(data, var = "days"),
+          fishextract::plot_aggregate(
+            data,
+            var = "days",
+            cell_size = if_else(gear == "L", 5, 1)
+          ),
           "effort",
           gear,
           fleet
         )
-        save_plot(fishextract::plot_aggregate(data), "catch", gear, fleet)
+        save_plot(
+          fishextract::plot_aggregate(
+            data,
+            cell_size = if_else(gear == "L", 5, 1)
+          ),
+          "catch",
+          gear,
+          fleet
+        )
       })
   })
 }
